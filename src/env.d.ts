@@ -11,3 +11,7 @@ declare module "*.vue" {
 }
 
 declare module "*.css";
+
+// electron-forge + plugin-vite inject these globals at build/dev time
+declare const MAIN_WINDOW_VITE_DEV_SERVER_URL: string | undefined;
+declare const MAIN_WINDOW_VITE_NAME: string | undefined;

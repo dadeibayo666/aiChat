@@ -26,10 +26,23 @@
  * ```
  */
 import { createApp } from "vue";
+import { createRouter, createMemoryHistory } from "vue-router";
 import App from "./App.vue";
 import './index.css';
 
-createApp(App).mount("#app");
-console.log(
-  '👋 This message is being logged by "renderer.ts", included via Vite',
-);
+import Conversation from "./components/Conversation.vue";
+import Home from "./components/Home.vue";
+import Settings from "./components/Settings.vue";
+
+const routes = [
+  { path: "/", component: Home },
+  { path: "/conversation", component: Conversation },
+  { path: "/settings", component: Settings }
+];
+
+const router = createRouter({
+  history: createMemoryHistory(),
+  routes
+});
+
+createApp(App).use(router).mount("#app");
