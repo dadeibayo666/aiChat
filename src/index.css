@@ -1,1 +1,14 @@
 @import "tailwindcss";
+
+/* Ensure root fills viewport and hide page-level scrollbar so only components scroll */
+html,
+body,
+#app {
+  height: 100%;
+  margin: 0;
+  overflow: hidden; /* hide page-level scrollbar */
+}
+
+/* Optional utility to help debug which element causes overflow
+.debug-overflow * { outline: 1px dashed rgba(0,0,0,0.08); }
+*/

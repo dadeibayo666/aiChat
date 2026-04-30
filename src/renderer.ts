@@ -34,9 +34,10 @@ import Conversation from "./components/Conversation.vue";
 import Home from "./components/Home.vue";
 import Settings from "./components/Settings.vue";
 
+// 对话框为动态路由，路径中包含对话 ID 参数
 const routes = [
   { path: "/", component: Home },
-  { path: "/conversation", component: Conversation },
+  { path: "/conversation/:id", component: Conversation },
   { path: "/settings", component: Settings }
 ];
 

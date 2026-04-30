@@ -1,15 +1,17 @@
 <template>
-  <div class="conversation-aera w-[80%] h-24 bg-white mt-4 mx-auto p-3 rounded-md shadow-sm flex relative text-gray-800">
+  <div
+    class="conversation-aera w-[85%] bg-white mt-4 mx-auto mb-5 p-2 rounded-md shadow-sm flex items-center text-gray-800"
+  >
     <input
       v-model="inputValue"
       type="text"
       placeholder="请选择一个对话开始聊天..."
-      class="w-full h-1/3 bg-transparent border-none focus:outline-none placeholder:text-gray-400"
+      class="w-full bg-transparent border-none focus:outline-none placeholder:text-gray-400 py-2"
     />
     <button
       aria-label="send"
       @click="onCreate"
-      class="ml-2 absolute w-8 h-8 rounded-full right-6 bottom-4 flex items-center justify-center bg-indigo-300 hover:bg-indigo-400"
+      class="ml-2 w-8 h-8 rounded-full flex items-center justify-center bg-indigo-300 hover:bg-indigo-400"
     >
       <Icon
         icon="radix-icons:arrow-up"
