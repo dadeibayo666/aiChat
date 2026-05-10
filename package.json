@@ -30,8 +30,10 @@
     "@electron-forge/plugin-vite": "^7.11.1",
     "@electron/fuses": "^1.8.0",
     "@iconify/vue": "^5.0.0",
+    "@tailwindcss/typography": "^0.5.19",
     "@tailwindcss/vite": "^4.2.4",
     "@types/electron-squirrel-startup": "^1.0.2",
+    "@types/mime-types": "^3.0.1",
     "@typescript-eslint/eslint-plugin": "^5.62.0",
     "@typescript-eslint/parser": "^5.62.0",
     "@vitejs/plugin-vue": "^6.0.6",
@@ -43,9 +45,18 @@
     "vite": "^5.4.21"
   },
   "dependencies": {
+    "@baiducloud/qianfan": "^0.2.4",
+    "dayjs": "^1.11.20",
+    "dexie": "^4.4.2",
+    "dotenv": "^17.4.2",
     "electron-squirrel-startup": "^1.0.1",
+    "markdown-it-highlightjs": "^4.3.0",
+    "mime-types": "^3.0.2",
+    "openai": "^6.35.0",
+    "pinia": "^3.0.4",
     "reka-ui": "^2.9.6",
     "vue": "^3.5.33",
+    "vue-markdown-render": "^2.3.0",
     "vue-router": "^4.6.4"
   }
 }

@@ -32,4 +32,31 @@ export interface MessageProps {
   status?: MessageStatus;
   createdAt: string;
   updatedAt: string;
+  imagePath?: string;
+}
+
+export type ImessagesType = { role: string; content: string; imagePath?: string }[];
+// 创建新对话时传递给主进程的信息
+export interface createChatProps {
+  messages: ImessagesType;
+  providerName: string;
+  selectedModel: string;
+  messageId: number;
+}
+
+// 定义主进程发送给渲染进程的聊天响应数据类型
+export interface ChatResponseData {
+  messageId: number;
+  data: {
+    is_end: boolean;
+    result: string;
+  };
+}
+
+// 定义callback函数类型
+export type ChatResponseCallback = (data: ChatResponseData) => void;
+
+// 定义messageList组件的ref类型
+export interface MessageListInstance {
+  ref: HTMLDivElement;
 }

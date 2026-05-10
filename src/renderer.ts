@@ -27,9 +27,12 @@
  */
 import { createApp } from "vue";
 import { createRouter, createMemoryHistory } from "vue-router";
+import { createPinia } from "pinia";
+import 'highlight.js/styles/atom-one-light.css';
 import App from "./App.vue";
 import './index.css';
 
+import useConversationStore from "./stores/conversation";
 import Conversation from "./components/Conversation.vue";
 import Home from "./components/Home.vue";
 import Settings from "./components/Settings.vue";
@@ -46,4 +49,16 @@ const router = createRouter({
   routes
 });
 
-createApp(App).use(router).mount("#app");
+// 路由导航守卫：在每次路由变化时执行
+router.beforeEach((to) => {
+  // 如果目标路由不是对话框页面
+  if (!to.path.startsWith("/conversation/")) {
+    // 获取当前选中的对话 ID
+    const conversationStore = useConversationStore(); // 这里不能直接在外面获取 conversationStore，因为它依赖于 router，需要在路由守卫内部获取
+    conversationStore.selectedId = -1; // 重置 selectedId，表示没有选中任何对话
+  }
+})
+
+const pinia = createPinia();
+
+createApp(App).use(router).use(pinia).mount("#app");

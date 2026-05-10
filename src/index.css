@@ -1,4 +1,5 @@
 @import "tailwindcss";
+@plugin "@tailwindcss/typography";
 
 /* Ensure root fills viewport and hide page-level scrollbar so only components scroll */
 html,

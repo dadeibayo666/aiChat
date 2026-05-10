@@ -21,7 +21,7 @@
                 <img
                   :src="item.avatar"
                   :alt="item.name"
-                  class="w-5 h-5 rounded-full mr-1"
+                  class="w-5 h-5 rounded-full mr-2"
                 />
                 {{ item.name }}
               </SelectLabel>
@@ -30,7 +30,7 @@
                   v-for="(model, index) in item.models"
                   class="text-[13px] leading-none text-grass11 rounded-[3px] flex items-center h-6.25 pr-8.75 pl-6.25 relative select-none data-disabled:text-mauve8 data-disabled:pointer-events-none data-highlighted:outline-none data-highlighted:bg-indigo-400 data-highlighted:text-white"
                   :key="index"
-                  :value="`${item.id}-${model}`"
+                  :value="`${item.id}/${model}`"
                 >
                   <SelectItemIndicator
                     class="absolute left-0 w-6.25 inline-flex items-center justify-center"

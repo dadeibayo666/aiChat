@@ -62,7 +62,7 @@ const MessageLists: MessageProps[] = [
   },
 ];
 
-const items: ConversationProps[] = [
+const conversations: ConversationProps[] = [
   {
     id: 1,
     title: "对话1",
@@ -132,26 +132,35 @@ const items: ConversationProps[] = [
 const providers: ProviderProps[] = [
   {
     id: 1,
-    name: "OpenAI",
-    title: "OpenAI",
-    desc: "OpenAI API",
+    name: "Qianfan",
+    title: "百度千帆",
+    desc: "文心一言 百度出品",
     avatar:
-      "https://ts4.tc.mm.bing.net/th/id/OIP-C.9nB0y8FIZ156Iw0csey9NQAAAA?w=108&h=108&c=1&bgcl=3bb53e&r=0&o=7&dpr=2.5&pid=ImgRC&rm=3",
-    createdAt: "2024-06-01 00:00:00",
-    updatedAt: "2024-06-01 00:00:00",
-    models: ["gpt-3.5", "gpt-4.1"],
+      "https://tse1-mm.cn.bing.net/th/id/OIP-C.zrwuSwCELjJvNNAIzMsrggAAAA?w=84&h=84&c=7&r=0&o=7&dpr=2.5&pid=1.7&rm=3",
+    createdAt: "2025-07-01 00:00:00",
+    updatedAt: "2026-03-01 00:00:00",
+    models: [
+      "ERNIE-X1-Turbo-32K",
+      "ERNIE-4.5-Turbo-128K",
+      "ERNIE-4.5-Turbo-VL",
+    ],
   },
   {
     id: 2,
-    name: "Azure",
-    title: "Azure OpenAI",
-    desc: "Microsoft Azure OpenAI Service",
+    name: "Aliyun",
+    title: "阿里云百炼",
+    desc: "通义千问",
     avatar:
-      "https://ts4.tc.mm.bing.net/th/id/OIP-C.9nB0y8FIZ156Iw0csey9NQAAAA?w=108&h=108&c=1&bgcl=3bb53e&r=0&o=7&dpr=2.5&pid=ImgRC&rm=3",
-    createdAt: "2024-06-02 00:00:00",
-    updatedAt: "2024-06-02 00:00:00",
-    models: ["gpt-3.5-turbo", "gpt-4"],
+      "data:image/webp;base64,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",
+    createdAt: "2025-06-02 00:00:00",
+    updatedAt: "2026-03-02 00:00:00",
+    models: [
+      "qwen3.6-plus",
+      "qwen3.6-flash",
+      "qwen3-vl-plus",
+      "qwen-long-latest",
+    ],
   },
 ];
 
-export { MessageLists, items, providers };
+export { MessageLists, conversations, providers };
