@@ -1,12 +1,16 @@
 <template>
   <div class="button">
     <button
-      class="chat-button inline-flex items-center justify-center gap-2 rounded-md focus:outline-none focus:ring-2
+      class="chat-button inline-flex items-center justify-center gap-2 focus:outline-none focus:ring-2
         disabled:opacity-50 disabled:pointer-events-none"
-      :class="[colorClasses, sizeClasses]"
+      :class="[colorClasses, layoutClasses]"
       :disabled="disabled || loading"
     >
-      <Icon v-if="iconNameClasses" :icon="iconNameClasses"></Icon>
+      <Icon
+        v-if="iconNameClasses"
+        :icon="iconNameClasses"
+        :class="circle ? 'size-5 shrink-0' : undefined"
+      ></Icon>
       <slot></slot>
     </button>
   </div>
@@ -14,22 +18,31 @@
 
 <script setup lang="ts">
 import { Icon } from "@iconify/vue";
-import { computed } from "vue";
-export type ButtonColor =
-  | "green"
-  | "indigo"
-  | "blue"
-  | "yellow";
+import { computed, inject, unref } from "vue";
+import { appAccentColorKey } from "../injectionKeys";
+import type { AppAccentColor } from "../type";
+
+// 将任意值转换为 AppAccentColor 规范化
+function normalizeAccent(v: unknown): AppAccentColor {
+  if (v === "green" || v === "indigo" || v === "blue" || v === "yellow") {
+    return v;
+  }
+  // 如果 v 不是上述值，则返回 indigo
+  return "indigo";
+}
+
+export type ButtonColor = AppAccentColor;
 export type ButtonSize = "small" | "large";
 
 export interface ButtonProps {
-  // 定义按钮组件的 props
   color?: ButtonColor;
   size?: ButtonSize;
   plain?: boolean;
   disabled?: boolean;
   loading?: boolean;
   iconName?: string;
+  /** 圆形图标按钮（如发送），宽高固定，忽略默认 padding */
+  circle?: boolean;
 }
 
 defineOptions({
@@ -37,12 +50,26 @@ defineOptions({
 });
 
 const props = withDefaults(defineProps<ButtonProps>(), {
-  color: "indigo",
+  circle: false,
 });
 
-// type M = Record<'a'|'b', number> 等价于 { a: number; b: number }
-// colorChoices 是一个对象 它的键必须是 ButtonColor 中列出的字符串（'green'|'indigo'|...） 对应的值可以是任意类型（any）
-const colorChoices: Record<ButtonColor, any> = {
+// 注入全局主题色
+const injectedAccent = inject(appAccentColorKey);
+// 计算属性：resolvedColor 用于根据 props.color 或注入的主题色计算出最终的按钮颜色类
+const resolvedColor = computed(() => {
+  if (props.color != null) {
+    return normalizeAccent(props.color);
+  }
+  // 有注入就用 unref 取出父级当前主题色；没有注入就用 undefined，再统一走 normalizeAccent 兜底
+  // injectedAccent != null 判断有没有注入成功
+  // unref：将 ComputedRef 或 Ref 转换为原始值
+  // 注入成功 使用 unref 取出父级当前主题色；没有注入就用 undefined，再统一走 normalizeAccent 兜底
+  const fromParent =
+    injectedAccent != null ? unref(injectedAccent) : undefined;
+  return normalizeAccent(fromParent);
+});
+
+const colorChoices: Record<ButtonColor, { plain: string; default: string }> = {
   green: {
     plain:
       "group g-slate-50 text-slate-700 border border-green-700 hover:shadow-sm hover:bg-green-700 hover:text-white transition-colors duration-150",
@@ -69,34 +96,36 @@ const colorChoices: Record<ButtonColor, any> = {
   },
 };
 
-// 计算颜色类，根据 props.color 的值动态地返回对应的 Tailwind CSS 类
 const colorClasses = computed(() => {
-  if (props.plain) {
-    return colorChoices[props.color].plain;
-  } else {
-    return colorChoices[props.color].default;
+  const c = resolvedColor.value;
+  const entry = colorChoices[c];
+  if (!entry) {
+    return colorChoices.indigo[props.plain ? "plain" : "default"];
+  }
+  return props.plain ? entry.plain : entry.default;
+});
+
+const layoutClasses = computed(() => {
+  if (props.circle) {
+    return "rounded-full !p-0 w-9 h-8 min-w-9 shrink-0";
+  }
+  switch (props.size) {
+    case "small":
+      return "rounded-md px-2 py-1 text-sm";
+    case "large":
+      return "rounded-md px-6 py-3 text-lg";
+    default:
+      return "rounded-md px-4 py-2";
   }
 });
 
-// 计算大小类 根据 props.size 的值动态地返回对应的 Tailwind CSS 类
-const sizeClasses = computed(() => {
-  switch (props.size) {
-    case "small":
-      return "px-2 py-1 text-sm";
-    case "large":
-      return "px-6 py-3 text-lg";
-    default:
-      return "px-4 py-2"; // 默认大小
-  }
-})
-
-// 处理当按钮中包含图标时的逻辑
-// 如果原来的按钮包含图标 则当按钮处于加载状态时 仅显示一个加载图标
 const iconNameClasses = computed(() => {
   if (props.loading) {
     return "line-md:loading-alt-loop";
-  } else if (props.iconName) {
+  }
+  if (props.iconName) {
     return props.iconName;
   }
-})
+  return undefined;
+});
 </script>

@@ -17,17 +17,27 @@ export default defineConfig({
     rollupOptions: {
       // Keep Electron and Node builtins external so they are not bundled.
       external: [
+        "@baiducloud/qianfan",
         "electron",
-        "electron-squirrel-startup",
         "fs",
+        "fs/promises",
+        "node:fs/promises",
         "path",
         "node:path",
         "url",
         "node:url",
         "child_process",
+        "node:child_process",
+        "os",
+        "node:os",
+        "crypto",
+        "node:crypto",
         "util",
+        "node:util",
         "tty",
+        "node:tty",
         "net",
+        "node:net",
       ],
       output: {
         format: "es",

@@ -161,6 +161,17 @@ const providers: ProviderProps[] = [
       "qwen-long-latest",
     ],
   },
+  {
+    id: 3,
+    name: "DeepSeek",
+    title: "DeepSeek",
+    desc: "DeepSeek AI 搜索引擎",
+    avatar:
+      "https://s1.aigei.com/src/img/png/03/0305d15156154b85a80848ae4edd22ab.png?imageMogr2/auto-orient/thumbnail/!282x282r/gravity/Center/crop/282x282/quality/85/%7CimageView2/2/w/282&e=2051020800&token=P7S2Xpzfz11vAkASLTkfHN7Fw-oOZBecqeJaxypL:eFZ0GvEP17SkCu1zdapd0tTtlTw=",
+    createdAt: "2026-03-02 00:00:00",
+    updatedAt: "2026-05-02 00:00:00",
+    models: ["deepseek-v4-flash", "deepseek-v4-pro"],
+  },
 ];
 
 export { MessageLists, conversations, providers };

@@ -1,7 +1,13 @@
 // See the Electron documentation for details on how to use preload scripts:
 // https://www.electronjs.org/docs/latest/tutorial/process-model#preload-scripts
 import { contextBridge, ipcRenderer } from "electron";
-import type { createChatProps, ChatResponseCallback } from "./type";
+import type {
+  createChatProps,
+  ChatResponseCallback,
+  AppSettings,
+  ProviderCredentialsEntry,
+  ProviderCredentialsPayload,
+} from "./type";
 
 // 通过 preload 暴露安全的 API 给渲染进程：
 // 1) 业务消息走 send/on
@@ -18,4 +24,24 @@ contextBridge.exposeInMainWorld("electronAPI", {
   // 读取本地图片生成 data URL，供渲染进程预览
   readImageAsDataUrl: (filePath: string) =>
     ipcRenderer.invoke("read-image-data-url", filePath),
+  readAppSettings: () => ipcRenderer.invoke("read-app-settings"),
+  saveAppSettings: (partial: Partial<AppSettings>) =>
+    ipcRenderer.invoke("save-app-settings", partial),
+  readProviderCredentials: () =>
+    ipcRenderer.invoke("read-provider-credentials") as Promise<ProviderCredentialsPayload>,
+  saveProviderCredentials: (
+    partial: Record<string, ProviderCredentialsEntry>,
+  ) =>
+    ipcRenderer.invoke(
+      "save-provider-credentials",
+      partial,
+    ) as Promise<ProviderCredentialsPayload>,
+  showConversationContextMenu: (conversationId: number) =>
+    ipcRenderer.send("show-conversation-context-menu", conversationId),
+  onConversationDeleteRequest: (callback: (conversationId: number) => void) =>
+    ipcRenderer.on("conversation-delete-request", (_event, id) => callback(id)),
+  onMenuNewChat: (callback: () => void) =>
+    ipcRenderer.on("menu-new-chat", () => callback()),
+  onMenuOpenSettings: (callback: () => void) =>
+    ipcRenderer.on("menu-open-settings", () => callback()),
 });

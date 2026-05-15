@@ -83,5 +83,3 @@
 - 通过把主进程输出改为 ESM、将 Node/Electron 内建模块设为 external，并在源码中使用 `fileURLToPath(import.meta.url)` 构造 `__dirname`，成功解决了构建时与运行时的错误。
 
 ---
-
-_日志自动生成 — 如需把该文件加入 git 并提交，请回复“创建提交”，我会继续为你提交到本地仓库。_

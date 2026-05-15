@@ -62,3 +62,12 @@ router.beforeEach((to) => {
 const pinia = createPinia();
 
 createApp(App).use(router).use(pinia).mount("#app");
+
+// 菜单事件对接：先只做路由跳转，业务逻辑后续再补
+window.electronAPI.onMenuNewChat(() => {
+  void router.push("/");
+});
+
+window.electronAPI.onMenuOpenSettings(() => {
+  void router.push("/settings");
+});

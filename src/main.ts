@@ -1,18 +1,35 @@
-import { app, BrowserWindow, ipcMain, dialog, protocol, net } from "electron";
-import { createRequire } from "module";
-// Some third-party packages (like @baiducloud/qianfan) may be distributed as CommonJS
-// and internally use `require`. When the app runs under ESM (package.json type: "module"
-// and Vite outputs ESM), `require` is not defined. Use createRequire to load CommonJS modules.
-const require = createRequire(import.meta.url);
-const { ChatCompletion } = require("@baiducloud/qianfan");
+import {
+  app,
+  BrowserWindow,
+  ipcMain,
+  dialog,
+  Menu,
+  protocol,
+  net,
+} from "electron";
 import "dotenv/config";
-import { OpenAI } from "openai/client.js";
+// import { OpenAI } from "openai/client.js";
 import path from "node:path";
 import fs from "node:fs/promises";
+import { spawn } from "node:child_process";
 import { fileURLToPath, pathToFileURL } from "node:url";
-import type { createChatProps, ChatResponseData } from "./type";
-import { pathTransform } from "./tools";
+import type {
+  createChatProps,
+  ChatResponseData,
+  AppSettings,
+  ProviderCredentialsEntry,
+} from "./type";
+import { DEFAULT_APP_SETTINGS, normalizeAppSettings } from "./tools";
 import { lookup } from "mime-types";
+import {
+  createProvider,
+  validateChatProviderCredentials,
+} from "./providers/createProvider";
+import {
+  mergeProviderCredentials,
+  readProviderCredentialsFile,
+} from "./main/providerCredentialsFile";
+import { setupApplicationMenu } from "./main/appMenu";
 
 // 注册自定义协议为受信任来源，避免 file:// 被限制，同时允许在渲染进程中安全加载本地资源。
 protocol.registerSchemesAsPrivileged([
@@ -30,12 +47,116 @@ protocol.registerSchemesAsPrivileged([
 // ESM: emulate __filename and __dirname
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
-import started from "electron-squirrel-startup";
 
 // Handle creating/removing shortcuts on Windows when installing/uninstalling.
-if (started) {
+if (handleSquirrelStartup()) {
   app.quit();
 }
+
+const APP_SETTINGS_FILE = "app-settings.json";
+let appLocale: AppSettings["locale"] = DEFAULT_APP_SETTINGS.locale;
+
+// 内置 Squirrel Windows 安装/卸载事件处理逻辑。
+function runSquirrelCommand(args: string[], done: () => void) {
+  const updateExe = path.resolve(path.dirname(process.execPath), "..", "Update.exe");
+  spawn(updateExe, args, { detached: true }).on("close", done);
+}
+
+function handleSquirrelStartup() {
+  if (process.platform !== "win32") {
+    return false;
+  }
+
+  const cmd = process.argv[1];
+  const target = path.basename(process.execPath);
+
+  if (cmd === "--squirrel-install" || cmd === "--squirrel-updated") {
+    runSquirrelCommand([`--createShortcut=${target}`], app.quit);
+    return true;
+  }
+
+  if (cmd === "--squirrel-uninstall") {
+    runSquirrelCommand([`--removeShortcut=${target}`], app.quit);
+    return true;
+  }
+
+  if (cmd === "--squirrel-obsolete") {
+    return true;
+  }
+
+  return false;
+}
+
+/** 主进程：获取应用设置路径 */
+function getAppSettingsPath() {
+  return path.join(app.getPath("userData"), APP_SETTINGS_FILE);
+}
+
+/** 主进程：读取应用设置 */
+ipcMain.handle("read-app-settings", async () => {
+  const fp = getAppSettingsPath();
+  try {
+    const raw = await fs.readFile(fp, "utf-8");
+    const settings = normalizeAppSettings(JSON.parse(raw));
+    appLocale = settings.locale;
+    return settings;
+  } catch {
+    appLocale = DEFAULT_APP_SETTINGS.locale;
+    return { ...DEFAULT_APP_SETTINGS };
+  }
+});
+
+/** 主进程：保存应用设置 */
+ipcMain.handle(
+  "save-app-settings",
+  async (_event, partial: Partial<AppSettings>) => {
+    const fp = getAppSettingsPath();
+    let current = { ...DEFAULT_APP_SETTINGS };
+    try {
+      const raw = await fs.readFile(fp, "utf-8");
+      current = normalizeAppSettings(JSON.parse(raw));
+    } catch {
+      /* 首次启动或文件损坏时使用默认 */
+    }
+    // 合并应用设置
+    const merged = normalizeAppSettings({
+      ...current,
+      ...(partial && typeof partial === "object" ? partial : {}),
+    });
+    appLocale = merged.locale;
+    // 写入应用设置文件
+    await fs.writeFile(fp, JSON.stringify(merged, null, 2), "utf-8");
+    // 设置变更后刷新应用菜单（含中英文菜单文案）
+    const targetWindow = BrowserWindow.fromWebContents(_event.sender);
+    const menuWindow =
+      targetWindow && !targetWindow.isDestroyed()
+        ? targetWindow
+        : BrowserWindow.getAllWindows()[0];
+    if (menuWindow && !menuWindow.isDestroyed()) {
+      setupApplicationMenu(menuWindow, merged.locale);
+    }
+    return merged;
+  },
+);
+
+/** 主进程：读取凭证文件 */
+ipcMain.handle("read-provider-credentials", async () => {
+  return readProviderCredentialsFile();
+});
+
+/** 主进程：保存凭证文件 */
+ipcMain.handle(
+  "save-provider-credentials",
+  async (
+    _event,
+    partial: Record<string, ProviderCredentialsEntry>,
+  ) => {
+    const next = await mergeProviderCredentials(
+      partial && typeof partial === "object" ? partial : {},
+    );
+    return next;
+  },
+);
 
 // 打开系统文件选择对话框（主进程原生能力，避免渲染进程被阻塞）
 ipcMain.handle("open-file-dialog", async () => {
@@ -98,6 +219,83 @@ ipcMain.handle("read-image-data-url", async (_event, filePath: string) => {
   return `data:${mimeType};base64,${buffer.toString("base64")}`;
 });
 
+// 会话列表右键菜单（仅主进程弹菜单；删除动作回传渲染进程处理）
+ipcMain.on("show-conversation-context-menu", (event, conversationId: number) => {
+  const targetWindow = BrowserWindow.fromWebContents(event.sender);
+  if (!targetWindow) {
+    return;
+  }
+  const deleteLabel =
+    appLocale === "en" ? "Delete Conversation" : "删除对话";
+  const menu = Menu.buildFromTemplate([
+    {
+      label: deleteLabel,
+      click: () => {
+        targetWindow.webContents.send(
+          "conversation-delete-request",
+          conversationId,
+        );
+      },
+    },
+  ]);
+  // popup 弹出菜单
+  menu.popup({ window: targetWindow });
+});
+
+// 监听注册在应用级的事件；targetWindow 用来在异步聊天结束后，把流式/错误结果准确发回发起 IPC 的那一个浏览器窗口
+ipcMain.on("start-chat", async (event, data: createChatProps) => {
+  const targetWindow = BrowserWindow.fromWebContents(event.sender);
+  if (!targetWindow) {
+    return;
+  }
+  const { messages, providerName, selectedModel, messageId } = data;
+  try {
+    const { providers } = await readProviderCredentialsFile();
+    const persisted = providers[providerName] ?? null;
+    const credentialError = validateChatProviderCredentials(
+      providerName,
+      persisted,
+    );
+    // 如果凭证错误，则发送错误信息给渲染进程
+    if (credentialError) {
+      const content: ChatResponseData = {
+        messageId,
+        data: {
+          is_end: true,
+          result: `[错误] ${credentialError}`,
+          is_error: true,
+        },
+      };
+      targetWindow.webContents.send("chat-response", content);
+      return;
+    }
+    const provider = createProvider(providerName, persisted);
+    const stream = await provider.chat(messages, selectedModel);
+    for await (const chunk of stream) {
+      const content: ChatResponseData = {
+        messageId,
+        data: chunk,
+      };
+      targetWindow.webContents.send("chat-response", content);
+    }
+  } catch (err) {
+    // 如果请求失败，则发送错误信息给渲染进程
+    console.error("start-chat error:", err);
+    const content: ChatResponseData = {
+      messageId,
+      data: {
+        is_end: true,
+        result:
+          err instanceof Error
+            ? `[错误] ${err.message}`
+            : "[错误] 请求失败",
+        is_error: true, // 标记为错误
+      },
+    };
+    targetWindow.webContents.send("chat-response", content);
+  }
+});
+
 const createWindow = async () => {
   // Create the browser window.
   const mainWindow = new BrowserWindow({
@@ -106,58 +304,6 @@ const createWindow = async () => {
     webPreferences: {
       preload: path.join(__dirname, "preload.js"),
     },
-  });
-
-  ipcMain.on("start-chat", async (event, data: createChatProps) => {
-    console.log("hey", data);
-    const { messages, providerName, selectedModel, messageId } = data;
-    const transformedMessages = await pathTransform(messages);
-    // console.log(transformedMessages);
-
-    // 这里可以执行一些异步操作，比如调用 AI 模型接口，处理聊天逻辑等
-    if (providerName === "Qianfan") {
-      const client = new ChatCompletion();
-      const stream = await client.chat(
-        {
-          messages: transformedMessages,
-          stream: true, //启用流式返回
-        },
-        selectedModel,
-      );
-      for await (const chunk of stream as AsyncIterableIterator<any>) {
-        const { is_end, result } = chunk;
-        const content: ChatResponseData = {
-          messageId,
-          data: {
-            is_end,
-            result,
-          },
-        };
-        // 最后通过通信将结果传递给 renderer 进程
-        mainWindow.webContents.send("chat-response", content);
-      }
-    } else if (providerName === "Aliyun") {
-      const client = new OpenAI({
-        apiKey: process.env.AICHAT_API_KEY,
-        baseURL: "https://dashscope.aliyuncs.com/compatible-mode/v1",
-      });
-      const stream = await client.chat.completions.create({
-        messages: transformedMessages as any,
-        model: selectedModel,
-        stream: true,
-      });
-      for await (const chunk of stream) {
-        const choice = chunk.choices[0];
-        const content = {
-          messageId,
-          data: {
-            is_end: choice.finish_reason === "stop",
-            result: choice.delta.content || "",
-          },
-        };
-        mainWindow.webContents.send("chat-response", content);
-      }
-    }
   });
 
   // and load the index.html of the app.
@@ -171,6 +317,17 @@ const createWindow = async () => {
 
   // Open the DevTools.
   mainWindow.webContents.openDevTools();
+
+  // 初始化应用菜单（个性化项仅发事件）
+  let settings = { ...DEFAULT_APP_SETTINGS };
+  try {
+    const raw = await fs.readFile(getAppSettingsPath(), "utf-8");
+    settings = normalizeAppSettings(JSON.parse(raw));
+  } catch {
+    // 首次启动或设置损坏时使用默认值
+  }
+  appLocale = settings.locale;
+  setupApplicationMenu(mainWindow, settings.locale);
 };
 
 // This method will be called when Electron has finished
@@ -183,13 +340,13 @@ app.whenReady().then(async () => {
   // 重点：Windows 下 URL 会把盘符当成 host（如 safe-file://c/Users/...），
   // 所以需要把 host 与 pathname 重新拼回 "C:\" 开头的绝对路径。
   protocol.handle("safe-file", async (request) => {
-    console.log("safe-file request:", request.url);
+    // console.log("safe-file request:", request.url);
     try {
       const url = new URL(request.url);
       let pathname = decodeURIComponent(url.pathname);
       const host = decodeURIComponent(url.host);
 
-      console.log("safe-file host:", host, "pathname:", pathname);
+      // console.log("safe-file host:", host, "pathname:", pathname);
 
       if (process.platform === "win32") {
         // 1) 如果 host 是单个盘符（c/d/e），说明 URL 形如 safe-file://c/Users/...。

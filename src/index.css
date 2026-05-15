@@ -1,6 +1,14 @@
 @import "tailwindcss";
 @plugin "@tailwindcss/typography";
 
+/* 在 <html> 上挂 class="dark" 时启用 dark: 工具类 */
+@custom-variant dark (&:where(.dark, .dark *));
+
+/* 深色主题下使用暗色配色方案，Chromium/Electron 原生滚动条与界面一致 */
+html.dark {
+  color-scheme: dark;
+}
+
 /* Ensure root fills viewport and hide page-level scrollbar so only components scroll */
 html,
 body,

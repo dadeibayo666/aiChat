@@ -1,10 +1,10 @@
 <template>
   <div
-    class="conversation-aera w-[85%] bg-white mt-4 mx-auto mb-5 p-2 rounded-md shadow-sm flex flex-col gap-2 text-gray-800"
+    class="conversation-aera w-[85%] bg-white mt-3 mx-auto mb-5 p-2 rounded-md shadow-sm flex flex-col gap-2 text-gray-800 dark:bg-gray-800 dark:text-gray-100 dark:shadow-gray-900/40"
   >
     <div
       v-if="previewUrl"
-      class="flex items-center gap-3 rounded-md border border-gray-200 bg-gray-50 p-2"
+      class="flex items-center gap-3 rounded-md border border-gray-200 bg-gray-50 p-2 dark:border-gray-600 dark:bg-gray-700/80"
     >
       <img
         :src="previewUrl"
@@ -14,9 +14,9 @@
       <button
         type="button"
         @click="clearPreview"
-        class="text-xs text-gray-500 hover:text-gray-700"
+        class="text-xs text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200"
       >
-        移除
+        {{ t.removeImagePreview }}
       </button>
     </div>
     <div class="flex items-center">
@@ -29,30 +29,36 @@
           'mr-2',
           disabled
             ? 'text-gray-400 cursor-not-allowed'
-            : 'text-gray-800 cursor-pointer hover:text-gray-500',
+            : 'text-gray-800 cursor-pointer hover:text-gray-500 dark:text-gray-200 dark:hover:text-gray-400',
         ]"
       ></Icon>
       <input
         v-model="inputValue"
         type="text"
-        placeholder="请选择一个对话开始聊天..."
-        class="w-full bg-transparent border-none focus:outline-none placeholder:text-gray-400 py-2"
+        :placeholder="t.chatInputPlaceholder"
+        class="w-full bg-transparent border-none focus:outline-none placeholder:text-gray-400 py-2 dark:text-gray-100"
       />
-      <button
+      <Button
+        circle
         aria-label="send"
-        @click="onCreate"
+        icon-name="radix-icons:arrow-up"
         :disabled="disabled"
-        class="ml-2 w-9 h-8 rounded-full flex items-center justify-center bg-indigo-300 hover:bg-indigo-400 disabled:pointer-events-none"
-      >
-        <Icon icon="radix-icons:arrow-up" class="w-5 h-5 text-white" />
-      </button>
+        class="ml-2 shrink-0"
+        @click="onCreate"
+      />
     </div>
   </div>
 </template>
 
 <script setup lang="ts">
 import { Icon } from "@iconify/vue";
-import { ref } from "vue";
+import { computed, ref } from "vue";
+import Button from "./Button.vue";
+import { useAppSettings } from "../composables/useAppSettings";
+import { getAppStrings } from "../locale/appStrings";
+
+const { settings } = useAppSettings();
+const t = computed(() => getAppStrings(settings.value.locale));
 
 const props = defineProps<{
   disabled: boolean;

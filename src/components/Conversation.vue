@@ -2,16 +2,16 @@
   <div class="h-full flex flex-col min-h-0">
     <div
       v-if="currentConversation"
-      class="w-full bg-gray-200 border-b border-gray-200 flex items-center justify-between p-2"
+      class="w-full bg-gray-200 border-b border-gray-200 flex items-center justify-between p-2 dark:bg-gray-900 dark:border-gray-700"
     >
-      <h3 class="font-semibold text-gray-800 ml-2">
+      <h3 class="font-semibold text-gray-800 ml-2 dark:text-gray-100">
         {{ currentConversation.title }}
       </h3>
-      <span class="text-sm text-gray-500">{{
+      <span class="text-sm text-gray-500 dark:text-gray-400">{{
         dayjs(currentConversation.updatedAt).format("YYYY-MM-DD HH:mm")
       }}</span>
     </div>
-    <div class="flex-1 w-[85%] mx-auto p-2 overflow-auto min-h-0">
+    <div class="flex-1 w-[90%] mx-auto p-2 overflow-auto min-h-0">
       <MessageList :messages="filteredMessages" ref="messageListRef" />
     </div>
     <div class="flex-none flex items-center justify-center p-2">
@@ -58,7 +58,7 @@ const currentConversation = ref<ConversationProps | null>(
 // 并把得到的消息映射成一个新数组 符合发送给ai的消息格式
 const sendedMessages = computed(() =>
   filteredMessages.value
-    .filter((msg) => msg.status !== "loading")
+    .filter((msg) => msg.status !== "loading" && msg.status !== "error")
     .map((msg) => {
       return {
         role: msg.type === "question" ? "user" : "assistant",
@@ -197,18 +197,19 @@ onMounted(async () => {
   // 每次接收到主进程的 chunk，都会触发这个回调
   window.electronAPI.chatResponse(async (streamData) => {
     const { messageId, data } = streamData;
-    // 每次接收到流式数据时，都把新的内容追加到 streamContent 中，并更新数据库中的消息内容和状态
-    streamContent += data.result;
+    streamContent += data.result ?? "";
+    const status: MessageStatus = data.is_error
+      ? "error"
+      : data.is_end
+        ? "finished"
+        : "streaming";
     const updateData = {
-      status: data.is_end ? "finished" : ("streaming" as MessageStatus),
+      status,
       updatedAt: new Date().toISOString(),
-      ...(!data.is_end && {
-        content: streamContent,
-      }),
+      content: streamContent,
     };
     await messagesStore.updateMessage(messageId, updateData);
     if (data.is_end) {
-      // 当流式数据结束时，重置 streamContent 以准备下一次提问的流式回复
       streamContent = "";
     }
     // 数据流式渲染到页面中也需要进行滚动
