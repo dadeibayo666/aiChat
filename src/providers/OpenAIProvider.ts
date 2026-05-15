@@ -2,7 +2,7 @@ import "dotenv/config";
 import { OpenAI } from "openai/client.js";
 import { BaseProvider } from "./BaseProvider";
 import type { ImessagesType, unifiedChunkProps } from "../type";
-import { pathTransform } from "../tools";
+import { transformOpenAiAttachments } from "./openAiAttachmentTransform";
 
 export class OpenAIProvider extends BaseProvider {
   private client: OpenAI;
@@ -14,8 +14,11 @@ export class OpenAIProvider extends BaseProvider {
     });
   }
   async chat(messages: ImessagesType, model: string) {
-    // 因为阿里云可以是实现读图功能 因此这里会对信息进行应该转换
-    const transformedMessages = await pathTransform(messages);
+    // OpenAI-compatible 模型请求前需要把本地图片/文档附件转换成模型可识别的消息格式
+    const transformedMessages = await transformOpenAiAttachments(
+      messages,
+      this.client,
+    );
     const stream = await this.client.chat.completions.create({
       messages: transformedMessages as any,
       model,

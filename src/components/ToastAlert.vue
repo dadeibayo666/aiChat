@@ -8,20 +8,20 @@
         <ToastTitle
           class="[grid-area:title] mb-1.25 font-medium text-slate12 text-[15px]"
         >
-          警告⚠️
+          {{ title }}
         </ToastTitle>
         <ToastDescription as-child>
           <span
             class="[grid-area:description] m-0 text-slate11 text-[13px] leading-[1.3]"
           >
-            请先在左侧选择一个可用的提供者和模型，然后再发送消息。
+            {{ description }}
           </span>
         </ToastDescription>
-        <ToastAction class="[grid-area:action]" as-child alt-text="撤销">
+        <ToastAction class="[grid-area:action]" as-child :alt-text="actionText">
           <button
             class="inline-flex items-center justify-center rounded font-medium text-xs px-2.5 leading-6.25 h-6.25 bg-indigo-400 text-white shadow-[inset_0_0_0_1px] shadow-green7 hover:shadow-[inset_0_0_0_1px] hover:shadow-green8 focus:shadow-[0_0_0_2px] focus:shadow-green8"
           >
-            撤销
+            {{ actionText }}
           </button>
         </ToastAction>
       </ToastRoot>
@@ -43,23 +43,35 @@ import {
   ToastViewport,
 } from "reka-ui";
 
-const props = defineProps<{ isModelSelectEmpty: boolean }>();
+const props = withDefaults(
+  defineProps<{
+    open: boolean;
+    title?: string;
+    description?: string;
+    actionText?: string;
+  }>(),
+  {
+    title: "提示💡",
+    description: "不支持上传该文件类型",
+    actionText: "关闭",
+  },
+);
 const emit = defineEmits<{
-  (e: "update:isModelSelectEmpty", v: boolean): void;
+  (e: "update:open", v: boolean): void;
 }>();
 
 // Use a local writable ref so v-model on ToastRoot can modify it.
 // Keep it in sync with the incoming prop and emit updates so parent can react.
-const open = ref<boolean>(props.isModelSelectEmpty);
+const open = ref<boolean>(props.open);
 
 watch(
-  () => props.isModelSelectEmpty,
+  () => props.open,
   (v) => {
     open.value = v;
   },
 );
 
 watch(open, (v) => {
-  emit("update:isModelSelectEmpty", v);
+  emit("update:open", v);
 });
 </script>

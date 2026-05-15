@@ -12,6 +12,11 @@ export interface IElectronAPI {
   openFileDialog: () => Promise<string[]>;
   saveFileToUserData: (sourcePath: string) => Promise<string>;
   readImageAsDataUrl: (filePath: string) => Promise<string>;
+  readFileMetadata: (filePath: string) => Promise<{
+    name: string;
+    ext: string;
+    size: number;
+  }>;
   readAppSettings: () => Promise<AppSettings>;
   saveAppSettings: (partial: Partial<AppSettings>) => Promise<AppSettings>;
   readProviderCredentials: () => Promise<ProviderCredentialsPayload>;

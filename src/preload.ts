@@ -24,6 +24,9 @@ contextBridge.exposeInMainWorld("electronAPI", {
   // 读取本地图片生成 data URL，供渲染进程预览
   readImageAsDataUrl: (filePath: string) =>
     ipcRenderer.invoke("read-image-data-url", filePath),
+  // 读取本地文件元信息，供附件预览卡片展示
+  readFileMetadata: (filePath: string) =>
+    ipcRenderer.invoke("read-file-metadata", filePath),
   readAppSettings: () => ipcRenderer.invoke("read-app-settings"),
   saveAppSettings: (partial: Partial<AppSettings>) =>
     ipcRenderer.invoke("save-app-settings", partial),

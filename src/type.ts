@@ -24,6 +24,16 @@ export interface ProviderProps {
 // 定义对话中消息项的类型
 export type MessageStatus = "loading" | "streaming" | "finished" | "error";
 
+export type AttachmentKind = "image" | "document" | "code";
+
+export interface MessageAttachment {
+  kind: AttachmentKind;
+  path: string;
+  name?: string;
+  mimeType?: string;
+  size?: number;
+}
+
 export interface MessageProps { 
   id: number;
   conversationId: number;
@@ -32,10 +42,16 @@ export interface MessageProps {
   status?: MessageStatus;
   createdAt: string;
   updatedAt: string;
-  imagePath?: string;
+  attachment?: MessageAttachment;
 }
 
-export type ImessagesType = { role: string; content: string; imagePath?: string }[];
+export interface ChatMessage {
+  role: string;
+  content: string;
+  attachment?: MessageAttachment;
+}
+
+export type ImessagesType = ChatMessage[];
 // 创建新对话时传递给主进程的信息
 export interface createChatProps {
   messages: ImessagesType;

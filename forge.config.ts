@@ -1,3 +1,4 @@
+import "dotenv/config";
 import type { ForgeConfig } from "@electron-forge/shared-types";
 import { MakerSquirrel } from "@electron-forge/maker-squirrel";
 import { MakerZIP } from "@electron-forge/maker-zip";
@@ -6,6 +7,7 @@ import { MakerRpm } from "@electron-forge/maker-rpm";
 import { VitePlugin } from "@electron-forge/plugin-vite";
 import { FusesPlugin } from "@electron-forge/plugin-fuses";
 import { FuseV1Options, FuseVersion } from "@electron/fuses";
+import { PublisherGithub } from "@electron-forge/publisher-github";
 
 const config: ForgeConfig = {
   packagerConfig: {
@@ -20,6 +22,17 @@ const config: ForgeConfig = {
     new MakerZIP({}, ["darwin"]),
     // new MakerRpm({}),
     // new MakerDeb({}),
+  ],
+  publishers: [
+    new PublisherGithub({
+      repository: {
+        owner: "dadeibayo666",
+        name: "aiChat",
+      },
+      draft: false,
+      prerelease: false,
+      authToken: process.env.GITHUB_TOKEN,
+    }),
   ],
   plugins: [
     new VitePlugin({

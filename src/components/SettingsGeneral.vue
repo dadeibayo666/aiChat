@@ -72,7 +72,9 @@
         <SelectTrigger
           class="inline-flex w-full items-center justify-between rounded-md border border-gray-300 bg-white px-3 py-2 text-[13px] leading-none text-gray-900 shadow-sm outline-none hover:bg-gray-50 focus:ring-1 data-placeholder:text-gray-400 dark:border-gray-600 dark:bg-gray-800 dark:text-gray-100 dark:hover:bg-gray-700"
         >
-          <SelectValue :placeholder="t.languageLabel" />
+          <SelectValue :placeholder="t.languageLabel">
+            {{ selectedLocaleLabel }}
+          </SelectValue>
           <Icon icon="radix-icons:chevron-down" class="h-3.5 w-3.5 shrink-0 text-gray-500" />
         </SelectTrigger>
         <SelectPortal>
@@ -220,6 +222,10 @@ const themeOptions = computed(() => [
   { mode: "light" as const, label: t.value.themeLight },
   { mode: "system" as const, label: t.value.themeSystem },
 ]);
+
+const selectedLocaleLabel = computed(() =>
+  settings.value.locale === "zh" ? t.value.localeZh : t.value.localeEn,
+);
 
 const accentSwatches: {
   color: AppAccentColor;

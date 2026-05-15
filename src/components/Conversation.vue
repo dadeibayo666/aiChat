@@ -35,6 +35,7 @@ import type {
   MessageProps,
   MessageStatus,
   MessageListInstance,
+  MessageAttachment,
 } from "../type";
 import useConversationStore from "../stores/conversation";
 import useMessagesStore from "../stores/messages";
@@ -60,24 +61,43 @@ const sendedMessages = computed(() =>
   filteredMessages.value
     .filter((msg) => msg.status !== "loading" && msg.status !== "error")
     .map((msg) => {
+      const attachment = msg.attachment
+        ? {
+            kind: msg.attachment.kind,
+            path: msg.attachment.path,
+            ...(msg.attachment.name && { name: msg.attachment.name }),
+            ...(msg.attachment.mimeType && { mimeType: msg.attachment.mimeType }),
+            ...(msg.attachment.size && { size: msg.attachment.size }),
+          }
+        : undefined;
       return {
         role: msg.type === "question" ? "user" : "assistant",
         content: msg.content,
-        ...(msg.imagePath && { imagePath: msg.imagePath }), // 如果消息中存在 imagePath，则将其包含在发送给 AI 的消息对象中
+        ...(attachment && { attachment }), // 如果消息中存在附件，则将其包含在发送给 AI 的消息对象中
       };
     }),
 );
 
 // 当点击发送按钮时 再次发送新消息的情况
-const sendNewMessage = async (question: string, imagePath?: string) => {
-  // 再次发送信息时可能也会发送图片，因此在创建新消息之前需要先处理图片的保存逻辑
-  // 如果用户上传了图片 就先把图片保存到 userData 目录下，并拿到新的路径
-  let storedPath: string | null = null;
-  if (imagePath) {
+const sendNewMessage = async (
+  question: string,
+  attachment?: MessageAttachment,
+) => {
+  // 如果用户上传了附件，就先把附件保存到 userData 目录下，并拿到新的路径
+  let storedAttachment: MessageAttachment | null = null;
+  if (attachment) {
     try {
-      storedPath = await window.electronAPI.saveFileToUserData(imagePath);
+      const storedPath =
+        await window.electronAPI.saveFileToUserData(attachment.path);
+      storedAttachment = {
+        kind: attachment.kind,
+        path: storedPath,
+        ...(attachment.name && { name: attachment.name }),
+        ...(attachment.mimeType && { mimeType: attachment.mimeType }),
+        ...(attachment.size && { size: attachment.size }),
+      };
     } catch (error) {
-      console.error("保存图片失败:", error);
+      console.error("保存附件失败:", error);
       // 这里可以选择继续创建对话，或者直接返回不创建
       // return; // 如果选择不创建对话，可以取消注释这行
     }
@@ -90,7 +110,7 @@ const sendNewMessage = async (question: string, imagePath?: string) => {
     type: "question",
     createdAt: new Date().toISOString(),
     updatedAt: new Date().toISOString(),
-    ...(storedPath && { imagePath: storedPath }),
+    ...(storedAttachment && { attachment: storedAttachment }),
   });
   // 得到初始的回复 并向主进程发送新的提问
   await createMessageLists();

@@ -20,6 +20,7 @@ export default defineConfig({
         "@baiducloud/qianfan",
         "electron",
         "fs",
+        "node:fs",
         "fs/promises",
         "node:fs/promises",
         "path",
